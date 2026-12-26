@@ -1,7 +1,101 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>blank. search</title><style>
-*{box-sizing:border-box}body{margin:0;background:#fafaf8;color:#202020;font:16px system-ui}header{padding:24px;font-weight:700}main{max-width:760px;margin:12vh auto 0;padding:24px}h1{font-size:64px;letter-spacing:-5px;margin:0;text-align:center}p{text-align:center;color:#777}form{display:flex;border:1px solid #ccc;border-radius:12px;background:white;padding:8px;margin:32px 0 16px}input{flex:1;min-width:0;border:0;padding:12px;font:inherit;background:transparent}button{border:0;background:#222;color:white;border-radius:8px;padding:12px;cursor:pointer}nav{display:flex;gap:8px;flex-wrap:wrap}nav button{background:transparent;color:#666}nav button.active{background:#e7e7e3;color:#111}article{padding:22px 0;border-bottom:1px solid #ddd}article a{color:#222;font-size:20px;font-weight:600;text-decoration:none}article a:hover{text-decoration:underline}small{display:block;color:#777;overflow-wrap:anywhere}article p{text-align:left;color:#555;line-height:1.5}#status{margin-top:20px;color:#777}body.searched main{margin-top:0}body.searched h1{font-size:36px;letter-spacing:-2px;text-align:left}body.searched #tag{display:none}</style><header>blank. / search</header><main><h1>blank.</h1><p id="tag">Search without noise.</p><form><input aria-label="Search" name="q" placeholder="Search the web..." required maxlength="300"><button>Search</button></form><nav aria-label="Categories"></nav><div id="status" role="status"></div><section id="results"></section></main><script>
-const form=document.querySelector('form'), input=form.q, nav=document.querySelector('nav'), status=document.querySelector('#status'), results=document.querySelector('#results');let category='general', request=0;
-for(const [id,label] of [['general','Web'],['images','Images'],['news','News'],['it','Code'],['local','Local']]){const b=document.createElement('button');b.textContent=label;b.classList.toggle('active',id===category);b.onclick=()=>{category=id;for(const x of nav.children)x.classList.toggle('active',x===b);if(input.value.trim())run()};nav.append(b)}
-async function run(){const q=input.value.trim();if(!q)return;const token=++request;document.body.classList.add('searched');status.textContent='Searching…';results.replaceChildren();try{const r=await fetch('/search?'+new URLSearchParams({q,category}));if(!r.ok)throw Error();const data=await r.json();if(token!==request)return;status.textContent=(data.warning?data.warning+' · ':'')+data.results.length+' results';for(const item of data.results){const a=document.createElement('article'),link=document.createElement('a'),url=document.createElement('small'),desc=document.createElement('p');link.href=item.url;link.textContent=item.title;url.textContent=item.source+' · '+item.url;desc.textContent=item.content;a.append(url,link,desc);results.append(a)}}catch(e){if(token===request)status.textContent='Search failed. Try again.'}}
-form.onsubmit=e=>{e.preventDefault();run()};const initial=new URLSearchParams(location.search).get('q');if(initial){input.value=initial;run()}
-</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="blank. search — personal, local-first search.">
+<title>blank. search</title>
+<link rel="icon" href="/static/brand/blank.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css?v=0.2.2">
+</head>
+<body>
+<a class="skip-link" href="#results">Skip to results</a>
+
+<header class="topbar">
+  <a class="brand" href="/" aria-label="blank. search home"><span aria-hidden="true">blank<b>.</b> / search</span></a>
+  <div class="top-actions">
+    <span id="service-status" class="pill checking" role="status">Checking…</span>
+    <button id="open-index" class="ghost-btn" type="button">Local index <span id="index-count" class="count">0</span></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="hero">
+    <h1 class="wordmark">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/static/brand/wordmark-dark.svg">
+        <img src="/static/brand/wordmark.svg" alt="blank. search" width="286" height="124">
+      </picture>
+    </h1>
+    <p class="tagline">Search without noise.</p>
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+      <label class="sr-only" for="q">Search</label>
+      <input id="q" name="q" type="search" placeholder="Search the web or your local index…" maxlength="300" required spellcheck="false" autocapitalize="off" autocomplete="off">
+      <button type="button" id="clear-q" class="clear-btn" aria-label="Clear search" hidden>×</button>
+      <button class="submit-btn" type="submit">Search</button>
+    </form>
+    <nav id="categories" class="categories" aria-label="Search categories"></nav>
+    <div id="recent" class="recent" hidden>
+      <span class="recent-label">Recent</span>
+      <div id="recent-list" class="recent-list"></div>
+      <button id="clear-recent" class="text-btn" type="button">Clear</button>
+    </div>
+  </section>
+
+  <section id="search-area" class="search-area" hidden>
+    <div id="status" class="status" role="status" aria-live="polite" tabindex="-1"></div>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <div id="skeleton" class="skeleton" hidden aria-hidden="true">
+      <div class="sk-card"><span class="sk w30"></span><span class="sk w85"></span><span class="sk w70"></span><span class="sk w45"></span></div>
+      <div class="sk-card"><span class="sk w30"></span><span class="sk w85"></span><span class="sk w70"></span><span class="sk w45"></span></div>
+      <div class="sk-card"><span class="sk w30"></span><span class="sk w85"></span><span class="sk w70"></span><span class="sk w45"></span></div>
+    </div>
+    <div id="results" class="results" aria-label="Search results"></div>
+    <div class="more-wrap">
+      <p id="more-status" class="more-status" role="status" hidden></p>
+      <button id="load-more" class="more-btn" type="button" hidden>Load more results</button>
+    </div>
+  </section>
+
+  <noscript><p style="text-align:center;color:#777">blank. search needs JavaScript for its interface. The JSON API works without it: <code>/search?q=…</code></p></noscript>
+</main>
+
+<footer class="footer">
+  <span>Local-first · No tracking · No API keys</span>
+  <span class="kbd-hint">Press <kbd>/</kbd> to focus search</span>
+</footer>
+
+<dialog id="index-dialog" class="dialog" aria-labelledby="index-title">
+  <div class="dialog-head">
+    <div>
+      <h2 id="index-title">Local index</h2>
+      <p class="muted" id="index-sub">Pages stored only on this machine.</p>
+    </div>
+    <button id="close-index" class="icon-btn" type="button" aria-label="Close local index">×</button>
+  </div>
+  <div class="dialog-body">
+    <form id="fetch-form" class="fetch-form">
+      <label class="sr-only" for="fetch-url">URL to index</label>
+      <input id="fetch-url" name="url" type="url" placeholder="https://example.com/article" required spellcheck="false">
+      <button class="submit-btn" id="fetch-btn" type="submit">Fetch &amp; index</button>
+    </form>
+    <p class="hint">Downloads the page, extracts readable text and stores it locally. Private and loopback addresses are blocked by default.</p>
+    <div class="docs-toolbar">
+      <div id="docs-status" class="status small" role="status" aria-live="polite"></div>
+      <nav id="docs-pages" class="docs-pages" aria-label="Local index pages" hidden>
+        <button id="docs-prev" class="ghost-btn" type="button">Previous</button>
+        <button id="docs-next" class="ghost-btn" type="button">Next</button>
+      </nav>
+    </div>
+    <ul id="docs-list" class="docs"></ul>
+  </div>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="/static/app.js?v=0.2.2" defer></script>
+</body>
+</html>

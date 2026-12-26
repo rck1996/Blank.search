@@ -1,4 +1,5 @@
 __pycache__/
 *.db
 .venv/
+.pytest_cache/
 searxng/uwsgi.ini
