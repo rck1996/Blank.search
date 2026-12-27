@@ -72,6 +72,16 @@ def test_home_and_status(blank):
     home = client.get("/")
     assert home.status_code == 200
     assert "blank." in home.text
+    assert 'rel="manifest" href="/static/manifest.webmanifest"' in home.text
+    manifest = client.get("/static/manifest.webmanifest").json()
+    assert (manifest["id"], manifest["start_url"], manifest["display"]) == ("/", "/", "standalone")
+    for icon in manifest["icons"]:
+        image = client.get(icon["src"])
+        assert image.status_code == 200
+        assert image.headers["content-type"] == "image/png"
+        width = int.from_bytes(image.content[16:20], byteorder="big")
+        height = int.from_bytes(image.content[20:24], byteorder="big")
+        assert icon["sizes"] == f"{width}x{height}"
     assert home.headers["x-content-type-options"] == "nosniff"
     assert home.headers["x-frame-options"] == "DENY"
     assert home.headers["referrer-policy"] == "no-referrer"

@@ -1,6 +1,6 @@
 # blank. search
 
-Personal, local-first search. v0.2.3
+Personal, local-first search. v0.2.4
 
 ## Features
 
@@ -26,6 +26,8 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
 Open http://127.0.0.1:8000. SearXNG runs on port 8080.
+
+On Android, Chrome can add Blank.search to the home screen from a trusted HTTPS or loopback address. The app still needs a reachable Blank.search server for search and indexing. For a local Android test with an authorized device, use `adb reverse tcp:8000 tcp:8000` and open `http://127.0.0.1:8000` on the phone.
 
 ## Windows without Docker (WSL)
 

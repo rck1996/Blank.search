@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, HttpUrl
 
-APP_VERSION = "0.2.3"
+APP_VERSION = "0.2.4"
 ROOT = Path(__file__).resolve().parent
 CATEGORIES = ("general", "images", "news", "it", "local")
 LOCAL_RESULT_LIMIT = 20
